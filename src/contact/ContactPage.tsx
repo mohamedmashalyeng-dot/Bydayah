@@ -72,7 +72,7 @@ export function ContactPage() {
               <div className="apply-note">
                 <h2 className="apply-note__title">{applyNote.title}</h2>
                 <p>{applyNote.text}</p>
-                <a className="btn btn--ghost btn--sm" href={applyHref}>
+                <a className="btn btn--primary btn--sm" href={applyHref}>
                   {primaryCta}
                   <Icon name="arrowNext" size={18} />
                 </a>
