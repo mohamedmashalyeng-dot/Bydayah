@@ -17,7 +17,7 @@ npm run preview    # معاينة نسخة البناء
 
 ### الرفع على Hostinger
 
-**تلقائيًا من GitHub:** كل دفع إلى `main` يبني الموقع ويرفع الملفات المتغيّرة فقط إلى Hostinger عبر FTPS (`.github/workflows/deploy.yml`)، ثم يتأكد أن الموقع يعرض النسخة الجديدة. ويمكن تشغيله يدويًا من تبويب Actions ← Deploy to Hostinger ← Run workflow. يحتاج ثلاثة أسرار في إعدادات المستودع (Settings ← Secrets and variables ← Actions): `FTP_SERVER` و`FTP_USERNAME` و`FTP_PASSWORD`. وإن لم يكن مجلد الموقع على الخادم `/public_html/` فأضف متغيرًا (Variables) باسم `FTP_SERVER_DIR`.
+**تلقائيًا من GitHub:** كل دفع إلى `main` يبني الموقع ويرفعه إلى Hostinger عبر FTPS (`.github/workflows/deploy.yml` و`scripts/ftp-upload.sh`): الصفحات تُرفع في كل مرة، وملفات `assets/` لا تُرفع إلا الجديدة منها، ولا يُحذف شيء من الخادم، ثم يتأكد أن الموقع يعرض النسخة الجديدة. ويمكن تشغيله يدويًا من تبويب Actions ← Deploy to Hostinger ← Run workflow. يحتاج ثلاثة أسرار في إعدادات المستودع (Settings ← Secrets and variables ← Actions): `FTP_SERVER` و`FTP_USERNAME` و`FTP_PASSWORD`. وإن لم يكن مجلد الموقع على الخادم `/public_html/` فأضف متغيرًا (Variables) باسم `FTP_SERVER_DIR`.
 
 **يدويًا من جهازك:** ضع بيانات FTP الخاصة بالنطاق في `deploy.settings.ps1` (نسخة من `deploy.settings.example.ps1`، ولا يُرفع ولا يُشارك)، ثم شغّل في PowerShell:
 
