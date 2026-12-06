@@ -18,7 +18,7 @@ const SMTP_CONFIG_FILE = __DIR__ . '/mail-config.php';
 
 const FORMS = [
     'apply' => 'طلب زواج جديد',
-    'contact' => 'رسالة جديدة من الموقع',
+    'contact' => 'طلب زواج جديد',
 ];
 
 const MAX_BODY_BYTES = 65536;
