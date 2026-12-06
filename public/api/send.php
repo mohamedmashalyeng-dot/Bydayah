@@ -9,6 +9,12 @@ declare(strict_types=1);
 const MAIL_TO = 'bidaya456@gmail.com';
 const MAIL_FROM = 'no-reply@bidayatzawaj.com';
 const MAIL_FROM_NAME = 'موقع بداية';
+const MAIL_DOMAIN = 'bidayatzawaj.com';
+
+// بيانات صندوق البريد الذي يُرسل منه (من Hostinger Email)، في ملف خارج git يُنشأ عند النشر.
+// الإرسال عبر SMTP موقّع بـDKIM من خادم بريد النطاق، فلا يذهب إلى السبام كما يحدث مع mail().
+// إن غاب الملف أو فشل الاتصال يُستخدم mail() حتى لا تضيع الرسالة.
+const SMTP_CONFIG_FILE = __DIR__ . '/mail-config.php';
 
 const FORMS = [
     'apply' => 'طلب زواج جديد',
@@ -177,6 +183,75 @@ function renderBodies(string $title, array $groups): array
     return [$text, $html . '</div>'];
 }
 
+/** يعيد إعدادات SMTP من ملف الإعدادات، أو null إن لم يكن موجودًا أو كان ناقصًا. */
+function smtpConfig(): ?array
+{
+    if (!is_file(SMTP_CONFIG_FILE)) {
+        return null;
+    }
+    $config = include SMTP_CONFIG_FILE;
+    if (!is_array($config) || empty($config['username']) || empty($config['password'])) {
+        return null;
+    }
+    return [
+        'host' => (string) ($config['host'] ?? 'smtp.hostinger.com'),
+        'port' => (int) ($config['port'] ?? 465),
+        'username' => (string) $config['username'],
+        'password' => (string) $config['password'],
+    ];
+}
+
+/** يرسل رسالة كاملة (ترويسات وجسم) عبر SMTP مشفّر بتسجيل دخول. يرمي استثناء عند أي رد غير متوقع. */
+function smtpSend(array $config, string $from, string $to, string $message): void
+{
+    $socket = stream_socket_client(
+        'ssl://' . $config['host'] . ':' . $config['port'],
+        $errno,
+        $errstr,
+        15,
+        STREAM_CLIENT_CONNECT,
+        stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true]])
+    );
+    if ($socket === false) {
+        throw new RuntimeException("connect failed: {$errstr} ({$errno})");
+    }
+    stream_set_timeout($socket, 15);
+
+    $expect = static function (array $codes, string $step) use ($socket): void {
+        $reply = '';
+        while (($line = fgets($socket, 1024)) !== false) {
+            $reply .= $line;
+            if (strlen($line) < 4 || $line[3] !== '-') {
+                break;
+            }
+        }
+        if (!in_array((int) substr($reply, 0, 3), $codes, true)) {
+            throw new RuntimeException("{$step}: " . trim($reply));
+        }
+    };
+    $command = static function (string $line, array $codes, string $step) use ($socket, $expect): void {
+        fwrite($socket, $line . "\r\n");
+        $expect($codes, $step);
+    };
+
+    try {
+        $expect([220], 'greeting');
+        $command('EHLO ' . MAIL_DOMAIN, [250], 'EHLO');
+        $command('AUTH LOGIN', [334], 'AUTH');
+        $command(base64_encode($config['username']), [334], 'AUTH user');
+        $command(base64_encode($config['password']), [235], 'AUTH password');
+        $command("MAIL FROM:<{$from}>", [250], 'MAIL FROM');
+        $command("RCPT TO:<{$to}>", [250, 251], 'RCPT TO');
+        $command('DATA', [354], 'DATA');
+        // سطر يبدأ بنقطة يُضاعف أوله حتى لا يُفهم نهايةً للرسالة.
+        $data = preg_replace('/^\./m', '..', $message) ?? $message;
+        $command(rtrim($data, "\r\n") . "\r\n.", [250], 'message');
+        fwrite($socket, "QUIT\r\n");
+    } finally {
+        fclose($socket);
+    }
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     respond(405);
 }
@@ -222,8 +297,12 @@ $part = static fn (string $type, string $content) => "--{$boundary}\r\n"
     . chunk_split(base64_encode($content)) . "\r\n";
 $body = $part('text/plain', $text) . $part('text/html', $html) . "--{$boundary}--\r\n";
 
+$smtp = smtpConfig();
+// خوادم Hostinger ترفض الإرسال باسم عنوان غير الصندوق الذي سُجّل الدخول به.
+$from = $smtp['username'] ?? MAIL_FROM;
+
 $headers = [
-    'From: ' . encodeHeader(MAIL_FROM_NAME) . ' <' . MAIL_FROM . '>',
+    'From: ' . encodeHeader(MAIL_FROM_NAME) . ' <' . $from . '>',
     'MIME-Version: 1.0',
     "Content-Type: multipart/alternative; boundary=\"{$boundary}\"",
 ];
@@ -231,6 +310,24 @@ $replyTo = clean($answers['email'] ?? '', 120);
 if (validEmail($replyTo)) {
     $headers[] = 'Reply-To: ' . $replyTo;
 }
+$subject = encodeHeader($title);
 
-$sent = mail(MAIL_TO, encodeHeader($title), $body, implode("\r\n", $headers), '-f' . MAIL_FROM);
+$sent = false;
+if ($smtp !== null) {
+    $message = implode("\r\n", array_merge([
+        'Date: ' . date('r'),
+        'To: <' . MAIL_TO . '>',
+        'Subject: ' . $subject,
+        'Message-ID: <' . bin2hex(random_bytes(16)) . '@' . MAIL_DOMAIN . '>',
+    ], $headers)) . "\r\n\r\n" . $body;
+    try {
+        smtpSend($smtp, $from, MAIL_TO, $message);
+        $sent = true;
+    } catch (Throwable $error) {
+        error_log('bidayah send.php SMTP failed, falling back to mail(): ' . $error->getMessage());
+    }
+}
+if (!$sent) {
+    $sent = mail(MAIL_TO, $subject, $body, implode("\r\n", $headers), '-f' . $from);
+}
 respond($sent ? 200 : 500, ['ok' => $sent]);

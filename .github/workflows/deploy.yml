@@ -8,6 +8,10 @@
 # Optional repository variable:
 #   FTP_SERVER_DIR the site's web root as the FTP account sees it
 #                  (default /public_html/; must end with /)
+# Mail secrets (strongly recommended; without them the forms fall back to PHP
+# mail(), which Gmail tends to put in spam):
+#   SMTP_USERNAME  a Hostinger Email mailbox, e.g. no-reply@bidayatzawaj.com
+#   SMTP_PASSWORD  that mailbox's password
 
 name: Deploy to Hostinger
 
@@ -55,6 +59,18 @@ jobs:
       - run: npm ci
 
       - run: npm run build
+
+      - name: Write the SMTP settings for send.php
+        env:
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+        run: |
+          if [ -z "$SMTP_USERNAME" ] || [ -z "$SMTP_PASSWORD" ]; then
+            echo "::warning::SMTP_USERNAME / SMTP_PASSWORD are not set, so the forms send with PHP mail() and the emails may land in spam."
+            exit 0
+          fi
+          php -r 'file_put_contents("dist/api/mail-config.php", "<?php\nreturn " . var_export(["username" => getenv("SMTP_USERNAME"), "password" => getenv("SMTP_PASSWORD")], true) . ";\n");'
+          php -l dist/api/mail-config.php
 
       - name: Install lftp
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp

@@ -5,3 +5,4 @@ dist
 .env.local
 deploy.settings.ps1
 deploy.state.json
+public/api/mail-config.php
