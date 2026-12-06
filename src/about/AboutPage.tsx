@@ -20,7 +20,7 @@ export function AboutPage() {
         <Story />
         <Purpose />
         <Features />
-        <ArchCta id="about-cta-title" title={aboutCta.title} text={aboutCta.text} secondary={aboutCta.secondary} />
+        <ArchCta id="about-cta-title" title={aboutCta.title} text={aboutCta.text} />
       </main>
       <Footer onHome={false} />
     </>

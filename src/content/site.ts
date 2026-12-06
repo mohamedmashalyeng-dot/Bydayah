@@ -29,7 +29,7 @@ export const homeLink = { label: 'الرئيسية', href: '/' }
 /** الصفحات المستقلة: تظهر مع «الرئيسية» في القائمة العلوية، وبعد أقسام الصفحة الرئيسية في الفوتر. */
 export const pages = [
   { label: 'من نحن', href: '/about/' },
-  { label: 'تواصل معنا', href: '/contact/' },
+  { label: 'تواصل معنا', href: applyHref },
 ]
 
 export const primaryCta = 'ابدأ طلب الزواج'

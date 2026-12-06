@@ -1,6 +1,6 @@
 <?php
 /**
- * يستقبل نموذجي الموقع (طلب الزواج والتواصل) ويرسلهما إلى بريد الفريق، ولا يخزّن أي بيانات.
+ * يستقبل استمارة طلب الزواج ويرسلها إلى بريد الفريق، ولا يخزّن أي بيانات.
  * العقد موضح في src/lib/submit.ts وفي README.
  */
 
@@ -18,7 +18,6 @@ const SMTP_CONFIG_FILE = __DIR__ . '/mail-config.php';
 
 const FORMS = [
     'apply' => 'طلب زواج جديد',
-    'contact' => 'طلب زواج جديد',
 ];
 
 const MAX_BODY_BYTES = 65536;
@@ -63,35 +62,17 @@ function validEmail(string $email): bool
 }
 
 /** يعيد أخطاء الحقول الأساسية؛ بقية الحقول تصل كما أجاب عنها المستخدم. */
-function fieldErrors(string $form, array $answers): array
+function fieldErrors(array $answers): array
 {
     $errors = [];
     if (clean($answers['name'] ?? '', MAX_VALUE_CHARS) === '') {
         $errors['name'] = 'يرجى كتابة الاسم.';
     }
-    $phone = clean($answers['phone'] ?? '', 40);
-    $email = clean($answers['email'] ?? '', 120);
-
-    if ($form === 'apply') {
-        if (!validPhone($phone)) {
-            $errors['phone'] = 'يرجى كتابة رقم هاتف صحيح مع رمز الدولة، بالأرقام فقط.';
-        }
-        if (($answers['consent'] ?? false) !== true) {
-            $errors['consent'] = 'يلزم الموافقة على الإقرار لإرسال الطلب.';
-        }
-        return $errors;
-    }
-
-    if (clean($answers['message'] ?? '', MAX_VALUE_CHARS) === '') {
-        $errors['message'] = 'يرجى كتابة رسالتك.';
-    }
-    $replyVia = $answers['replyVia'] ?? '';
-    if ($replyVia === 'email' && !validEmail($email)) {
-        $errors['email'] = 'يرجى كتابة بريد إلكتروني صحيح، مثل name@example.com.';
-    } elseif ($replyVia === 'whatsapp' && !validPhone($phone)) {
+    if (!validPhone(clean($answers['phone'] ?? '', 40))) {
         $errors['phone'] = 'يرجى كتابة رقم هاتف صحيح مع رمز الدولة، بالأرقام فقط.';
-    } elseif ($replyVia !== 'email' && $replyVia !== 'whatsapp') {
-        $errors['replyVia'] = 'يرجى اختيار إجابة.';
+    }
+    if (($answers['consent'] ?? false) !== true) {
+        $errors['consent'] = 'يلزم الموافقة على الإقرار لإرسال الطلب.';
     }
     return $errors;
 }
@@ -275,7 +256,7 @@ if (!is_array($answers) || !is_array($summary)) {
     respond(400);
 }
 
-$errors = fieldErrors($form, $answers);
+$errors = fieldErrors($answers);
 if ($errors) {
     respond(422, ['fieldErrors' => $errors]);
 }

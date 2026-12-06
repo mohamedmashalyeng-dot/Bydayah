@@ -85,13 +85,13 @@ jobs:
 
       - name: Check the live site serves this build
         run: |
-          expected=$(grep -o '/assets/contact-[^"]*\.js' dist/contact/index.html | head -1)
+          expected=$(grep -o '/assets/apply-[^"]*\.js' dist/apply/index.html | head -1)
           for attempt in 1 2 3 4 5 6; do
-            if curl -fsSL "$SITE_URL/contact/?v=$GITHUB_RUN_ID-$attempt" | grep -qF "$expected"; then
+            if curl -fsSL "$SITE_URL/apply/?v=$GITHUB_RUN_ID-$attempt" | grep -qF "$expected"; then
               echo "$SITE_URL now serves this build ($expected)."
               exit 0
             fi
             sleep 10
           done
-          echo "::error::The upload finished, but $SITE_URL/contact/ does not serve this build ($expected). Check that FTP_SERVER_DIR points at the site's web root."
+          echo "::error::The upload finished, but $SITE_URL/apply/ does not serve this build ($expected). Check that FTP_SERVER_DIR points at the site's web root."
           exit 1

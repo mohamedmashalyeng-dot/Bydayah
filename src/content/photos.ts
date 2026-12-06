@@ -18,8 +18,6 @@ import familyLg from '../assets/photos/family-introduction-1448.webp'
 import familySm from '../assets/photos/family-introduction-800.webp'
 import passportsLg from '../assets/photos/passports-travel-1448.webp'
 import passportsSm from '../assets/photos/passports-travel-800.webp'
-import phoneLg from '../assets/photos/phone-call-1448.webp'
-import phoneSm from '../assets/photos/phone-call-800.webp'
 
 export type PhotoData = { src: string; srcSet: string; width: number; height: number; alt: string }
 
@@ -51,5 +49,4 @@ export const photos = {
   /** 4:3 — «ما الذي يميز بداية؟» في صفحة «من نحن». */
   contract: photo([contractSm, 800], contractLg, 1448, 1086, 'وثيقة عقد على ملف أخضر بجانبها قلم حبر وميزان عدالة نحاسي'),
   /** 4:3 — عمود التعريف في صفحة «تواصل معنا». */
-  contact: photo([phoneSm, 800], phoneLg, 1448, 1086, 'رجل يتحدث في الهاتف مبتسمًا في مكتب هادئ'),
 }
