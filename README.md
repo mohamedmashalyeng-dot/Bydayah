@@ -43,6 +43,7 @@ npm run preview    # معاينة نسخة البناء
 | الأيقونات (عائلة خطية موحدة) | `src/components/Icon.tsx` |
 | الصور ونصوصها البديلة (الملفات نفسها في `src/assets/photos/`) | `src/content/photos.ts` |
 | أيقونة المتصفح / صورة المشاركة | `public/favicon.svg` / `public/og.png` |
+| معرّف Facebook (Meta) Pixel، يُضاف لكل الصفحات عند البناء (اتركه فارغًا لإيقافه) | `META_PIXEL_ID` في `vite.config.ts` |
 
 ### إضافة سؤال أو تعديله
 كل سؤال كائن داخل `steps` في `src/content/apply.ts`. الأنواع المتاحة: `text`، `email`، `tel`، `number`، `textarea`، `select`، `radio`، `checkboxes`، `ageRange`. يحدد `showIf` شرط الظهور، و`requiredIf` الإلزام المشروط، والدالة `otherDetails()` تضيف حقل «أخرى» المرتبط. التحقق والمراجعة وبيانات الإرسال تُبنى تلقائيًا من هذا الملف.
